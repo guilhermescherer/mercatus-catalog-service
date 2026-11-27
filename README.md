@@ -63,7 +63,7 @@ Para obter o parent remoto, configure `MAVEN_USERNAME` e `MAVEN_PASSWORD` e acre
 Com os padrões de conexão do Platform:
 
 ```bash
-docker compose -f ../mercatus-platform/compose/docker-compose.yml --profile core --profile security up -d --wait
+docker compose -f ../mercatus-platform/compose/docker-compose.yml --profile core --profile security up -d
 mvn spring-boot:run -Dspring-boot.run.arguments=--server.port=8081
 ```
 
@@ -122,7 +122,7 @@ Para obter um token de administrador no Keycloak local:
 
 ```bash
 TOKEN=$(curl -s http://localhost:8180/realms/mercatus/protocol/openid-connect/token \
-  -d grant_type=password -d client_id=mercatus-cli -d username=admin -d password=admin \
+  -d grant_type=password -d client_id=mercatus-dev-tools -d username=admin -d password=admin \
   | python3 -c 'import sys,json; print(json.load(sys.stdin)["access_token"])')
 ```
 

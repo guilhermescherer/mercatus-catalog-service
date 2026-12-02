@@ -79,7 +79,16 @@ class CatalogSecurityIT {
                 Arguments.of("malformed", TestTokens.malformed()),
                 Arguments.of("unknown signing key", TestTokens.signedByUnknownKey()),
                 Arguments.of("expired", TestTokens.expired()),
-                Arguments.of("wrong issuer", TestTokens.wrongIssuer()));
+                Arguments.of("wrong issuer", TestTokens.wrongIssuer()),
+                Arguments.of("no audience", TestTokens.withoutAudience()),
+                Arguments.of("audience of another service", TestTokens.withAudience("order-service")));
+    }
+
+    @Test
+    void tokenIssuedForSeveralServicesIncludingThisOneIsAccepted() {
+        String token = TestTokens.withAudience("api-gateway", TestTokens.AUDIENCE, "order-service");
+
+        assertThat(call(HttpMethod.GET, "/categories", token).status()).isEqualTo(200);
     }
 
     @Test

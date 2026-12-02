@@ -47,6 +47,7 @@ Pré-requisitos: JDK 25, Maven 3.9+, PostgreSQL 17 para executar a aplicação e
 | `CATALOG_DB_PASSWORD` | Senha do banco | `mercatus` |
 | `SERVER_PORT` | Porta HTTP, sem sobrescrita por argumento | `8080` |
 | `MERCATUS_ISSUER_URI` | Issuer dos tokens JWT (realm do Keycloak) | `http://localhost:8180/realms/mercatus` |
+| `MERCATUS_AUDIENCE` | Valor que o claim `aud` do token precisa conter | `catalog-service` |
 | `MAVEN_USERNAME` | Usuário do GitHub Packages | — |
 | `MAVEN_PASSWORD` | Token do GitHub Packages | — |
 
@@ -102,7 +103,9 @@ Toda rota exige `Authorization: Bearer <token>`, exceto `GET /ping`,
 `/actuator/health`, `/actuator/info` e o OpenAPI (`/v3/api-docs`, `/swagger-ui`).
 O token é um JWT do realm `mercatus` do Keycloak: o serviço confere assinatura
 (chaves públicas do realm, obtidas em `<issuer>/protocol/openid-connect/certs` e
-mantidas em cache), issuer e validade, e lê os papéis de `realm_access.roles`.
+mantidas em cache), issuer, validade e audience (o claim `aud` precisa conter
+`catalog-service`; um token emitido só para outro serviço recebe `401`), e lê os
+papéis de `realm_access.roles`.
 
 | Método e rota | Papéis |
 |---|---|
@@ -112,7 +115,7 @@ mantidas em cache), issuer e validade, e lê os papéis de `realm_access.roles`.
 | `POST`/`PUT` em categorias, produtos, SKUs, preço, `:activate`/`:deactivate` | `ADMIN` |
 
 `ADMIN` é composto no realm e inclui `OPERATOR`. Qualquer outra rota é negada.
-Sem token ou com token inválido, expirado ou de outro issuer, a resposta é `401`
+Sem token ou com token inválido, expirado, de outro issuer ou emitido para outro serviço, a resposta é `401`
 com `WWW-Authenticate: Bearer`; papel sem permissão recebe `403`. Se o token não
 puder ser verificado porque as chaves do Keycloak estão inacessíveis (ainda
 não estão em cache), a resposta é `503`. Todas em Problem Details e com
@@ -163,9 +166,9 @@ mvn verify   # unitários + integração (failsafe, Testcontainers)
 
 Os testes de integração iniciam PostgreSQL 17 em containers próprios; o Compose não precisa estar iniciado. Sem Docker acessível, `mvn test` não valida os cenários de banco e `mvn verify` não pode ser considerado aprovado.
 
-Cobrem: `Money`, `Slug`, regra de ativação, disponibilidade de SKU e histórico de preço; e, via Testcontainers, ativação, unicidade de slug/código, conflito de versão → 409, filtros + paginação e histórico de preço. `CatalogSkuLookupIT` cobre preço/moeda, mudança de preço, combinações de status, SKU sem preço, múltiplos SKUs, `404` e OpenAPI. `CatalogIdentityProviderOutageIT` cobre o serviço com o Keycloak inacessível (`401` sem token, `503` com token). `CatalogSecurityIT` cobre rotas públicas, ausência de token, token malformado, assinado por chave desconhecida, expirado e de outro issuer, `403` por papel, rotas sem regra e a matriz de papéis por endpoint.
+Cobrem: `Money`, `Slug`, regra de ativação, disponibilidade de SKU e histórico de preço; e, via Testcontainers, ativação, unicidade de slug/código, conflito de versão → 409, filtros + paginação e histórico de preço. `CatalogSkuLookupIT` cobre preço/moeda, mudança de preço, combinações de status, SKU sem preço, múltiplos SKUs, `404` e OpenAPI. `CatalogIdentityProviderOutageIT` cobre o serviço com o Keycloak inacessível (`401` sem token, `503` com token). `CatalogSecurityIT` cobre rotas públicas, ausência de token, token malformado, assinado por chave desconhecida, expirado, de outro issuer, sem audience e com a audience de outro serviço, `403` por papel, rotas sem regra e a matriz de papéis por endpoint.
 
-Os testes de integração não usam o Keycloak: `TestTokens` gera um par de chaves RSA em memória a cada execução, assina os JWTs e publica a chave pública num servidor HTTP local, no mesmo formato JWKS do Keycloak; o serviço é apontado para ele por `jwk-set-uri`, mantendo a validação de issuer. Nenhuma chave é versionada.
+Os testes de integração não usam o Keycloak: `TestTokens` gera um par de chaves RSA em memória a cada execução, assina os JWTs e publica a chave pública num servidor HTTP local, no mesmo formato JWKS do Keycloak; o serviço é apontado para ele por `jwk-set-uri`, mantendo a validação de issuer e audience. Nenhuma chave é versionada.
 
 ## CI
 

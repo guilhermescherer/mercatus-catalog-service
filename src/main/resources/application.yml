@@ -1,6 +1,8 @@
 spring:
   application:
     name: catalog-service
+  jackson:
+    default-property-inclusion: non_null
   datasource:
     url: ${CATALOG_DB_URL:jdbc:postgresql://localhost:5432/catalog}
     username: ${CATALOG_DB_USER:mercatus}
